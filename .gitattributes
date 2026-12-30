@@ -1,0 +1,5 @@
+# The .c files hold raw control bytes and are measured in bytes: keep them exact on every OS
+*.c -text
+*.cjs -text
+*.txt text eol=lf
+*.sh text eol=lf
