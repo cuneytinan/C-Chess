@@ -69,7 +69,7 @@ part typed || part games && for v in l1 l2 lowest; do
     echo "$v.c, $c: $n inputs compared with the reference, byte for byte"
   done
 done
-part games && for v in l1 l2; do echo "$v endings: $(for f in "$B"/in/$v/random*.out; do grep -ao 'B#\|W#\|SM\|DP\|5R\|75' "$f" | tail -1; done | sort | uniq -c | tr -s ' \n' ' ')"; done
+part games && for v in l1 l2; do echo "$v endings: $(for f in "$B"/in/$v/random*.out; do grep -ao '^   \(B#\|W#\|SM\|IM\|3R\|50\)' "$f" | tail -1; done | sort | uniq -c | tr -s ' \n' ' ')"; done
 
 if part moves; then
   for f in edge stress; do "$B/oracle" probe < $f.txt > "$B/$f.want"; done

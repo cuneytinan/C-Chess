@@ -2,15 +2,15 @@
 
 *[Türkçe ↓](#türkçe)*
 
-**Chess with the full rules of movement in golfed C: every legal move and no other in 598 bytes, with mate and stalemate in 772, with the draw rules in 990.**
+**Chess with the full rules of movement in golfed C: every legal move and no other in 598 bytes, with mate and stalemate in 772, with the draw rules in 991.**
 
 | Version | Rules | C | Python | JavaScript, terminal | Rust |
 |---|---|---|---|---|---|
 | **Lowest** | all moves, castling with all its conditions, en passant, promotion to any piece; refuses everything else | **598 B** `lowest.c` | – | – | – |
 | **L1** | Lowest + check, mate and stalemate shown, the game ends | **772 B** `l1.c` | 974 B | 1191 B | 1782 B |
-| **L2** (noblocked) | L1 + fivefold repetition, 75-move rule, dead position by material | **990 B** `l2.c` | 1213 B | 1439 B | 2202 B |
+| **L2** (noblocked) | L1 + threefold repetition, 50-move rule, insufficient material | **991 B** `l2.c` | 1213 B | 1438 B | 2201 B |
 
-Whole programs, measured with `wc -c`: they read the moves, draw the board and, in L1 and L2, end the game. L1 and L2 print the same screen, byte for byte, as [Python-Chess](https://github.com/cuneytinan/Python-Chess), [Rust-Chess](https://github.com/cuneytinan/Rust-Chess) and the terminal builds of [FideLite](https://github.com/cuneytinan/FideLite). L2 is FideLite L2 without its blocked-position detector.
+Whole programs, measured with `wc -c`: they read the moves, draw the board and, in L1 and L2, end the game. L1 and L2 print the same screen, byte for byte, as [Python-Chess](https://github.com/cuneytinan/Python-Chess), [Rust-Chess](https://github.com/cuneytinan/Rust-Chess) and the JavaScript programs in `test/ref/`, which are terminal builds of [FideLite](https://github.com/cuneytinan/FideLite): L1 unchanged, L2 without its blocked-position detector and ending at the third repetition (`3R`) and after 50 moves (`50`) instead of `5R` and `75`. FIDE lets a player claim these two draws; there are no claims here, so the program ends the game itself.
 
 **They are arbiters, not opponents.** Two people play, the program enforces the rules. There is no computer player in them.
 
@@ -28,7 +28,7 @@ Type `e2e4` and press Enter. Promotion: `e7e8n` (`r`, `b`, `n`; anything else is
 | | L1, L2 | Lowest |
 |---|---|---|
 | Board | cleared and redrawn, from the side of the player to move | 8 plain lines after every line typed, White at the bottom; nothing before the first one |
-| Messages | `C!` check, `W#` `B#` mate, `SM` stalemate; L2 also `DP` `5R` `75` and the counters `M=` `R=` | none; after mate it just refuses every move |
+| Messages | `C!` check, `W#` `B#` mate, `SM` stalemate; L2 also `IM` insufficient material, `3R` threefold repetition, `50` 50 moves, and the counters `M=` `R=` | none; after mate it just refuses every move |
 | Input | upper or lower case, the move starts the line | lower case only, spaces and empty lines before the move are skipped |
 
 ## Next to the smallest C chess programs
@@ -74,7 +74,7 @@ Everything happens in one function, `X(u)`. It walks all moves of side `u`.
 | `strcspn("nrb.NRB",k+1)%4+3` | promotion letter to piece; no match gives the queen |
 | `d+d/9*247^7<<4*t+4` | screen cell to square, turned around for Black (`l1.c` writes `4*-~t`, the same number) |
 | `h[n][d]=…+b[d]*b[d&-4\|4]/99+A*t` (L2) | position key: the piece, 1 more where a rook can still castle, and the number of legal moves signed by the side to move. An en passant capture adds a legal move, so it counts only when it is really legal |
-| `s+s%4<5` (L2) | dead position: one knight makes `s` 4, bishops set bit 1 or 2 by square colour; a second knight, both colours, a mix or any other piece goes past the limit |
+| `s+s%4<5` (L2) | insufficient material: one knight makes `s` 4, bishops set bit 1 or 2 by square colour; a second knight, both colours, a mix or any other piece goes past the limit |
 
 **What the code relies on.** It is C89 as gcc and clang accept it, not strictly conforming C: `X` is called with fewer arguments than it declares, characters are read into an `int` array, and the comparison above expects a little-endian machine. Tested on x86-64 Linux only. The exit status means nothing. The files contain raw control bytes; `.gitattributes` keeps them exact.
 
@@ -90,9 +90,9 @@ Everything happens in one function, `X(u)`. It walks all moves of side `u`.
 | 32 targeted games; gcc and clang, `-O0` and `-O2` | 32/32 for all three |
 | lines that are no move, typed before every move: wrong squares, signs, control bytes, invalid UTF-8, up to 100,000 characters | none accepted, no crash |
 | random games, L1, gcc and clang `-O2` | 300/300: 33 `B#`, 18 `W#`, 28 `SM`, 221 cut off |
-| random games, L2, gcc and clang `-O2` | 600/600: 373 `DP`, 65 `75`, 63 `SM`, 58 `B#`, 41 `W#` |
+| random games, L2, gcc and clang `-O2` | 300/300: 162 `IM`, 51 `50`, 31 `SM`, 26 `B#`, 20 `W#`, 10 `3R` |
 | random games, Lowest, gcc and clang `-O2` | 300/300, boards compared |
-| random games, gcc and clang `-O0` | L1 40/40, L2 80/80, Lowest 40/40 |
+| random games, gcc and clang `-O0` | L1 40/40, L2 40/40, Lowest 40/40 |
 | address and undefined-behaviour sanitizers, gcc and clang, on the targeted games and the bad lines | silent |
 
 The move generators are checked with the golfed functions plus two mechanical changes made by the script: legal moves are noted down, and empty squares are skipped to save time. Everything else runs the files as they are.
@@ -103,15 +103,15 @@ Two traps that random games did not show, 100 of them with either mistake put ba
 
 # Türkçe
 
-**Golflenmiş C ile hareket kuralları tam satranç: her yasal hamle ve yalnız yasal hamleler 598 bayt, mat ve patla 772, beraberlik kurallarıyla 990.**
+**Golflenmiş C ile hareket kuralları tam satranç: her yasal hamle ve yalnız yasal hamleler 598 bayt, mat ve patla 772, beraberlik kurallarıyla 991.**
 
 | Sürüm | Kurallar | C | Python | JavaScript, terminal | Rust |
 |---|---|---|---|---|---|
 | **Lowest** | bütün hamleler, bütün şartlarıyla rok, geçerken alma, her taşa terfi; gerisini reddeder | **598 B** `lowest.c` | – | – | – |
 | **L1** | Lowest + şah, mat ve pat gösterilir, oyun biter | **772 B** `l1.c` | 974 B | 1191 B | 1782 B |
-| **L2** (noblocked) | L1 + beşli tekrar, 75 hamle kuralı, malzemeye göre ölü pozisyon | **990 B** `l2.c` | 1213 B | 1439 B | 2202 B |
+| **L2** (noblocked) | L1 + üçlü tekrar, 50 hamle kuralı, yetersiz malzeme | **991 B** `l2.c` | 1213 B | 1438 B | 2201 B |
 
-Hepsi tam programdır, `wc -c` ile ölçüldü: hamleleri okur, tahtayı çizer, L1 ve L2'de oyunu bitirir. L1 ve L2'nin ekranı [Python-Chess](https://github.com/cuneytinan/Python-Chess), [Rust-Chess](https://github.com/cuneytinan/Rust-Chess) ve [FideLite](https://github.com/cuneytinan/FideLite)'ın terminal sürümleriyle bayt bayt aynıdır. L2, FideLite L2'nin kilitli pozisyon dedektörü olmayan hâlidir.
+Hepsi tam programdır, `wc -c` ile ölçüldü: hamleleri okur, tahtayı çizer, L1 ve L2'de oyunu bitirir. L1 ve L2'nin ekranı [Python-Chess](https://github.com/cuneytinan/Python-Chess), [Rust-Chess](https://github.com/cuneytinan/Rust-Chess) ve `test/ref/` içindeki JavaScript programlarıyla bayt bayt aynıdır. Bunlar [FideLite](https://github.com/cuneytinan/FideLite)'ın terminal sürümleridir: L1 değiştirilmedi; L2'de kilitli pozisyon dedektörü yok ve oyun `5R` ile `75` yerine üçüncü tekrarda (`3R`) ve 50 hamlede (`50`) biter. FIDE'de bu iki beraberliği oyuncu talep eder; burada talep yok, oyunu program bitirir.
 
 **Bunlar hakemdir, rakip değil.** İki kişi oynar, program kuralları uygular. İçlerinde oynayan bir bilgisayar yok.
 
@@ -129,7 +129,7 @@ ya da `clang -std=gnu89 l1.c -o l1`. **`-std=gnu89` bayrağı şart:** kod, tipi
 | | L1, L2 | Lowest |
 |---|---|---|
 | Tahta | temizlenip sıradaki oyuncunun tarafından yeniden çizilir | yazılan her satırdan sonra 8 düz satır, Beyaz altta; ilk satırdan önce bir şey yok |
-| Bildirim | `C!` şah, `W#` `B#` mat, `SM` pat; L2'de ayrıca `DP` `5R` `75` ve `M=` `R=` sayaçları | yok; mattan sonra her hamleyi reddeder |
+| Bildirim | `C!` şah, `W#` `B#` mat, `SM` pat; L2'de ayrıca `IM` yetersiz malzeme, `3R` üçlü tekrar, `50` 50 hamle ve `M=` `R=` sayaçları | yok; mattan sonra her hamleyi reddeder |
 | Girdi | büyük ya da küçük harf, hamle satırın başında | yalnız küçük harf, hamleden önceki boşluklar ve boş satırlar atlanır |
 
 ## En küçük C satranç programlarının yanında
@@ -175,7 +175,7 @@ Her şey tek bir fonksiyonda olur: `X(u)`, `u` tarafının bütün hamlelerini d
 | `strcspn("nrb.NRB",k+1)%4+3` | terfi harfinden taşa; eşleşme yoksa vezir |
 | `d+d/9*247^7<<4*t+4` | ekran hücresinden kareye, Siyah için ters (`l1.c` aynı sayıyı `4*-~t` diye yazar) |
 | `h[n][d]=…+b[d]*b[d&-4\|4]/99+A*t` (L2) | pozisyon anahtarı: taş, hâlâ rok yapabilen kalede 1 fazlası ve sıradaki tarafa göre işaretli yasal hamle sayısı. Geçerken alma yasal hamle sayısını artırır, bu yüzden yalnızca gerçekten yasalsa sayılır |
-| `s+s%4<5` (L2) | ölü pozisyon: tek at `s`'yi 4 yapar, filler kare rengine göre 1 ya da 2 bitini açar; ikinci at, iki renk birden, karışım ya da başka bir taş sınırı aşar |
+| `s+s%4<5` (L2) | yetersiz malzeme: tek at `s`'yi 4 yapar, filler kare rengine göre 1 ya da 2 bitini açar; ikinci at, iki renk birden, karışım ya da başka bir taş sınırı aşar |
 
 **Kod neye güveniyor.** Bu, gcc ve clang'ın kabul ettiği C89'dur, standarda harfi harfine uyan C değil: `X` tanımındakinden az argümanla çağrılır, karakterler `int` dizisine okunur ve yukarıdaki karşılaştırma küçük uçlu (little-endian) makine bekler. Yalnız x86-64 Linux'ta denendi. Çıkış kodunun anlamı yok. Dosyalarda ham kontrol baytları var; `.gitattributes` onları olduğu gibi korur.
 
@@ -191,9 +191,9 @@ Her şey tek bir fonksiyonda olur: `X(u)`, `u` tarafının bütün hamlelerini d
 | 32 hedefli oyun; gcc ve clang, `-O0` ve `-O2` | üçünde de 32/32 |
 | her hamleden önce yazılan, hamle olmayan satırlar: yanlış kareler, işaretler, kontrol baytları, bozuk UTF-8, 100.000 karaktere kadar | hiçbiri kabul edilmedi, çökme yok |
 | rastgele oyunlar, L1, gcc ve clang `-O2` | 300/300: 33 `B#`, 18 `W#`, 28 `SM`, 221 yarıda kesilen |
-| rastgele oyunlar, L2, gcc ve clang `-O2` | 600/600: 373 `DP`, 65 `75`, 63 `SM`, 58 `B#`, 41 `W#` |
+| rastgele oyunlar, L2, gcc ve clang `-O2` | 300/300: 162 `IM`, 51 `50`, 31 `SM`, 26 `B#`, 20 `W#`, 10 `3R` |
 | rastgele oyunlar, Lowest, gcc ve clang `-O2` | 300/300, tahtalar karşılaştırıldı |
-| rastgele oyunlar, gcc ve clang `-O0` | L1 40/40, L2 80/80, Lowest 40/40 |
+| rastgele oyunlar, gcc ve clang `-O0` | L1 40/40, L2 40/40, Lowest 40/40 |
 | adres ve tanımsız davranış denetleyicileri (sanitizer), gcc ve clang, hedefli oyunlar ve bozuk satırlarda | sessiz |
 
 Hamle üreteçleri, golflenmiş fonksiyonlara betiğin yaptığı iki mekanik ekle denetlenir: yasal hamleler not edilir, zaman kazanmak için boş kareler atlanır. Geri kalan her test dosyaları olduğu gibi çalıştırır.
